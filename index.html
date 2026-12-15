@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070c17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="犬牙霜月 · 江湖行 —— 一款可在浏览器直接游玩的水墨武侠像素横版动作 HTML5 游戏。">
+  <title>犬牙霜月 · 江湖行</title>
+  <link rel="icon" type="image/png" href="TemplateData/favicon.png">
+  <link rel="stylesheet" href="TemplateData/style.css">
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" width="960" height="600" tabindex="-1" aria-label="犬牙霜月游戏画面"></canvas>
+  </div>
+  <div id="unity-warning" aria-live="polite"></div>
+
+  <div id="gate" role="dialog" aria-modal="true" aria-label="犬牙霜月">
+    <header class="gate-top">
+      <span class="mark"><i>侠</i>WULINDOG · 江湖行</span>
+      <span class="edition">HTML5 网页版 · 无需安装</span>
+    </header>
+
+    <main class="gate-main">
+      <div class="gate-content">
+        <p class="eyebrow">水墨武侠 · 像素横版动作</p>
+        <img class="logo" src="TemplateData/Logo.png" alt="犬牙霜月" draggable="false">
+        <div class="seal-row">
+          <span class="seal">侠</span>
+          <span class="slash"></span>
+          <span class="sub">犬牙霜月 · 江湖行</span>
+        </div>
+        <p class="lead">青松岭的镖，灯火渡的船，寒月台的一场雪。<br>一柄剑，一双拳，一只大肥狗的江湖。</p>
+        <ul class="features" aria-label="游戏特色">
+          <li><b>三章九阵</b><span>青松岭 · 灯火渡 · 寒月台</span></li>
+          <li><b>八式心法</b><span>连击 · 绝闪 · 万剑归宗</span></li>
+          <li><b>百战擂</b><span>一命登擂</span></li>
+        </ul>
+
+        <section class="panel" aria-live="polite">
+          <div id="loading-panel">
+            <div class="loading-head">
+              <span class="title">正在研墨</span>
+              <span id="progress-text">0%</span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="progress-fill"></div>
+            </div>
+            <p id="status-text">载入江湖画卷…</p>
+            <p class="controls desktop">
+              <kbd>A</kbd><kbd>D</kbd> 移动<span class="sep">·</span><kbd>空格</kbd> 轻功<span class="sep">·</span><kbd>J</kbd> 出拳<span class="sep">·</span><kbd>K</kbd> 闪身<span class="sep">·</span><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd> 绝学
+            </p>
+            <p class="controls touch">左侧摇杆移动<span class="sep">·</span>右侧按键出招<span class="sep">·</span>按住「拳」连打</p>
+          </div>
+
+          <div id="ready-panel" hidden>
+            <p class="ready-kicker">画卷已展 · 请君入江湖</p>
+            <button id="start-btn" type="button" autofocus>
+              <span class="main">
+                <b>启程 · 进入江湖</b>
+                <small>ENTER THE JIANGHU</small>
+              </span>
+            </button>
+            <p class="ready-note">首次点击将唤醒音乐。手机请横屏游玩；电脑可用 F11 或主菜单「全屏切换」。</p>
+          </div>
+
+          <div id="fatal-panel" class="fatal-box" hidden>
+            <p class="kicker">江湖路阻</p>
+            <h2 id="fatal-title">画卷未能展开</h2>
+            <p id="fatal-text">请通过本地启动器或网页服务器打开游戏，不要直接双击 index.html。</p>
+            <code id="fatal-detail"></code>
+            <button id="retry-btn" type="button">重新载入</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="gate-foot">
+      <span>WEBGL · 键鼠与触屏双支持</span>
+      <span class="right">进度与设置保存在本机浏览器</span>
+    </footer>
+
+    <div class="rotate" aria-hidden="true">
+      <span class="phone"></span>
+      <strong>请将设备横过来</strong>
+      <small>横屏游玩，江湖更宽阔</small>
+    </div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:#050b18;color:#fff1cd;text-align:center;font-family:sans-serif;">
+      需要启用 JavaScript 才能进入《犬牙霜月》的江湖。
+    </div>
+  </noscript>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var gate = document.getElementById('gate');
+      var canvas = document.getElementById('unity-canvas');
+      var loadingPanel = document.getElementById('loading-panel');
+      var readyPanel = document.getElementById('ready-panel');
+      var fatalPanel = document.getElementById('fatal-panel');
+      var fatalTitle = document.getElementById('fatal-title');
+      var fatalText = document.getElementById('fatal-text');
+      var fatalDetail = document.getElementById('fatal-detail');
+      var retryBtn = document.getElementById('retry-btn');
+      var startBtn = document.getElementById('start-btn');
+      var progressFill = document.getElementById('progress-fill');
+      var progressText = document.getElementById('progress-text');
+      var progressBar = progressFill.parentNode;
+      var statusText = document.getElementById('status-text');
+      var warningBanner = document.getElementById('unity-warning');
+
+      var unityInstance = null;
+      var gameReady = false;
+      var gameStarted = false;
+      var loadReported = 0;
+      var userAgent = navigator.userAgent || '';
+      var isMobile = /iPhone|iPad|iPod|Android|Mobile|HarmonyOS|OpenHarmony|MiuiBrowser/i.test(userAgent) ||
+        (navigator.maxTouchPoints > 1 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+      // Progress is shown smoothly even when Unity reports large jumps.
+      function setProgress(value) {
+        var p = Math.max(0, Math.min(1, Number(value) || 0));
+        loadReported = Math.max(loadReported, p);
+        var shown = Math.round(loadReported * 100);
+        progressFill.style.width = (loadReported * 100).toFixed(1) + '%';
+        progressText.textContent = shown + '%';
+        progressBar.setAttribute('aria-valuenow', String(shown));
+        if (shown < 25) statusText.textContent = '载入江湖画卷…';
+        else if (shown < 55) statusText.textContent = '研墨调色，铺开青松岭与寒月台…';
+        else if (shown < 85) statusText.textContent = '听风辨位，校对招式与音律…';
+        else statusText.textContent = '收拾行囊，江湖就在眼前…';
+      }
+
+      function showWarning(message, type) {
+        if (type === 'error') {
+          // Unity's loader reports fatal file:// / network failures through the
+          // banner callback instead of rejecting createUnityInstance. Turn them
+          // into the friendly in-page recovery panel.
+          var reason = String(message || '');
+          if (window.location && window.location.protocol === 'file:') {
+            showFatal('请通过本地启动器打开', '当前是直接双击 index.html（file://）。请关闭本页，双击文件夹里的「启动游戏.bat」，或把整个文件夹部署到静态网站。', reason);
+          } else {
+            showFatal('画卷未能展开', '加载游戏文件时出错。请刷新页面重试，并确认整个游戏文件夹完整、网络连接正常。', reason);
+          }
+          return;
+        }
+        var row = document.createElement('div');
+        row.textContent = String(message || '');
+        warningBanner.appendChild(row);
+        window.setTimeout(function () {
+          if (row.parentNode) row.parentNode.removeChild(row);
+        }, 6000);
+      }
+
+      function showFatal(title, text, detail) {
+        loadingPanel.hidden = true;
+        readyPanel.hidden = true;
+        fatalPanel.hidden = false;
+        fatalTitle.textContent = title || '画卷未能展开';
+        fatalText.textContent = text || '请通过本地启动器或网页服务器打开游戏，不要直接双击 index.html。';
+        fatalDetail.textContent = detail ? String(detail) : '';
+        fatalDetail.style.display = detail ? 'block' : 'none';
+        gate.classList.remove('ready');
+        gate.classList.add('failed');
+        var locationHint = '';
+        if (window.location && window.location.protocol === 'file:') {
+          locationHint = '当前是 file:// 直接打开。请双击交付目录里的「启动游戏.bat」，或把整个文件夹部署到静态网站。';
+        }
+        if (locationHint) fatalText.textContent = locationHint;
+      }
+
+      function finishLoading(instance) {
+        unityInstance = instance;
+        window.__snowMoonUnity = instance;
+        gameReady = true;
+        setProgress(1);
+        statusText.textContent = '江湖已就绪';
+        loadingPanel.hidden = true;
+        readyPanel.hidden = false;
+        gate.classList.add('ready');
+        document.body.classList.add('is-ready');
+        // Focus immediately; a delayed focus timer could otherwise steal focus
+        // back from the canvas when a keyboard-first player starts right away.
+        try { startBtn.focus({ preventScroll: true }); }
+        catch (e) { try { startBtn.focus(); } catch (e2) { /* older browsers */ } }
+      }
+
+      function unlockAudio(instance) {
+        if (!instance) return;
+        try {
+          var mod = instance.Module || {};
+          var contexts = [
+            mod.audioContext,
+            mod.webaudioContext,
+            mod.webAudioContext,
+            mod.SDL2 && mod.SDL2.audioContext
+          ];
+          for (var i = 0; i < contexts.length; i++) {
+            var ctx = contexts[i];
+            if (ctx && ctx.state === 'suspended' && ctx.resume) {
+              try { ctx.resume(); } catch (e) { /* Unity will resume on the next canvas input */ }
+            }
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      function tryFullscreen(instance) {
+        if (!instance || !isMobile) return;
+        try {
+          var result = instance.SetFullscreen(1);
+          if (result && result.catch) result.catch(function () { /* browser refused fullscreen */ });
+        } catch (e) { /* fullscreen is optional */ }
+      }
+
+      function startGame() {
+        if (!gameReady || gameStarted || !unityInstance) return;
+        gameStarted = true;
+        unlockAudio(unityInstance);
+        tryFullscreen(unityInstance);
+        try { canvas.focus({ preventScroll: true }); } catch (e) { try { canvas.focus(); } catch (e2) {} }
+        gate.classList.add('leaving');
+        window.setTimeout(function () {
+          gate.hidden = true;
+          gate.setAttribute('aria-hidden', 'true');
+        }, 720);
+      }
+
+      // Keep the pointer cursor on the canvas while the player is in the game.
+      canvas.addEventListener('pointerdown', function () {
+        if (!gameReady) return;
+        unlockAudio(unityInstance);
+      }, { passive: true });
+
+      canvas.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+
+      // Prevent pinch zoom from interrupting touch controls.
+      document.addEventListener('gesturestart', function (event) { event.preventDefault(); }, { passive: false });
+
+      startBtn.addEventListener('click', startGame);
+      retryBtn.addEventListener('click', function () { window.location.reload(); });
+
+      // Capture the keyboard before Unity's WebGL input listener does. Unity
+      // otherwise swallows Enter / Space and the focused start button never
+      // receives its native keyboard activation.
+      window.addEventListener('keydown', function (event) {
+        if ((event.key === 'Enter' || event.key === ' ') && gameReady && !gameStarted) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          startGame();
+        }
+      }, true);
+
+      // Hidden-tab loading should still complete; nothing special is required.
+      // WebGL and WASM are required for the H5 build.
+      if (!window.WebGLRenderingContext) {
+        showFatal('浏览器暂不支持 WebGL', '请使用新版 Chrome、Edge、Firefox 或 Safari 浏览器打开《犬牙霜月》。', 'WebGLRenderingContext is unavailable.');
+        return;
+      }
+
+      var buildUrl = 'Build';
+      var loaderUrl = buildUrl + '/WebGL.loader.js';
+      var config = {
+        dataUrl: buildUrl + '/WebGL.data.unityweb',
+        frameworkUrl: buildUrl + '/WebGL.framework.js.unityweb',
+        codeUrl: buildUrl + '/WebGL.wasm.unityweb',
+        streamingAssetsUrl: 'StreamingAssets',
+        companyName: "WulinDog",
+        productName: "犬牙霜月",
+        productVersion: "1.1",
+        autoSyncPersistentDataPath: true,
+        showBanner: showWarning
+      };
+
+      // Cap the render-target size on high-DPR phones so the 2D fighter stays smooth.
+      var dpr = window.devicePixelRatio || 1;
+      config.devicePixelRatio = isMobile ? Math.min(dpr, 1.25) : Math.min(dpr, 2);
+
+      setProgress(0.03);
+
+      var script = document.createElement('script');
+      script.src = loaderUrl;
+      script.async = true;
+      script.onerror = function () {
+        showFatal('未能载入游戏引擎', '请确认整个游戏文件夹完整无缺，并通过本地启动器或网页服务器打开。', 'Failed to load: ' + loaderUrl);
+      };
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          setProgress(progress);
+        }).then(function (instance) {
+          finishLoading(instance);
+        }).catch(function (message) {
+          var detail = message && message.message ? message.message : String(message || 'Unknown error');
+          var hint = '请通过「启动游戏.bat」或任意静态网页服务器访问；不要直接双击 index.html，也不要只复制单个文件。';
+          if (!/fetch|file|network|load/i.test(detail)) hint = '请刷新页面重试；若仍失败，请换用新版 Chrome / Edge / Safari，并确认浏览器已开启硬件加速。';
+          showFatal('画卷未能展开', hint, detail);
+        });
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
