@@ -279,9 +279,11 @@
         showBanner: showWarning
       };
 
-      // Cap the render-target size on high-DPR phones so the 2D fighter stays smooth.
+      // Render close to the phone's native pixel density. The earlier 1.25x
+      // mobile cap made Unity render at much less than the physical screen
+      // resolution, which the browser then upscaled into a blurry picture.
       var dpr = window.devicePixelRatio || 1;
-      config.devicePixelRatio = isMobile ? Math.min(dpr, 1.25) : Math.min(dpr, 2);
+      config.devicePixelRatio = isMobile ? Math.min(Math.max(dpr, 1), 3) : Math.min(dpr, 2);
 
       setProgress(0.03);
 
