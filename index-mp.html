@@ -101,7 +101,8 @@
 </head>
 <body>
   <div id="stage">
-    <iframe id="game" src="index.html?v=4" allow="autoplay; fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>
+    <!-- 不开放 allowfullscreen：全屏会跳出旋转容器，导致画面变回竖屏中间一条 -->
+    <iframe id="game" src="index.html?v=5" allow="autoplay; accelerometer; gyroscope"></iframe>
   </div>
   <div id="hint" role="note">
     <div class="phone" aria-hidden="true"></div>
@@ -111,7 +112,34 @@
   <script>
     (function () {
       'use strict';
+      var frame = document.getElementById('game');
       var hint = document.getElementById('hint');
+
+      // 屏蔽 iframe 内所有全屏请求（含游戏内“全屏切换”按钮触发的 Screen.fullScreen）。
+      // 入口页与 index.html 同域，可以直接改写 iframe 内 Element.prototype 的全屏方法；
+      // 否则一旦进入全屏就会脱离外层旋转，画面重新变回竖屏中间一条。
+      function patchFullscreen() {
+        try {
+          var w = frame.contentWindow;
+          if (!w || !w.Element || !w.Element.prototype) return;
+          var proto = w.Element.prototype;
+          var names = ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
+          for (var i = 0; i < names.length; i++) {
+            var noop = function () { return Promise.resolve(); };
+            try {
+              Object.defineProperty(proto, names[i], { configurable: true, writable: true, value: noop });
+            } catch (e) {
+              try { proto[names[i]] = noop; } catch (e2) { /* ignore */ }
+            }
+          }
+        } catch (e) { /* 跨域时无法注入，忽略 */ }
+      }
+      frame.addEventListener('load', patchFullscreen);
+      patchFullscreen();
+      [0, 300, 800, 1500, 3000, 6000].forEach(function (ms) {
+        window.setTimeout(patchFullscreen, ms);
+      });
+
       var hidden = false;
       function hideHint() {
         if (hidden || !hint) return;
