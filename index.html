@@ -214,6 +214,8 @@
 
       function tryFullscreen(instance) {
         if (!instance || !isMobile) return;
+        // 在抖音伪横屏入口页的 iframe 中不要请求全屏：全屏会跳出旋转容器，画面会变回竖屏中间一条
+        if (window.self !== window.top) return;
         try {
           var result = instance.SetFullscreen(1);
           if (result && result.catch) result.catch(function () { /* browser refused fullscreen */ });
