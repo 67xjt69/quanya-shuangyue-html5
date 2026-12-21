@@ -101,6 +101,26 @@
     (function () {
       'use strict';
 
+      // 嵌在抖音伪横屏入口页的 iframe 中时，彻底禁用全屏：
+      // 全屏元素会脱离外层旋转容器，导致画面变回竖屏中间一条。
+      var embeddedInFrame = false;
+      try { embeddedInFrame = window.self !== window.top; } catch (e) { embeddedInFrame = true; }
+      if (embeddedInFrame) {
+        try {
+          var fsNames = ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen', 'msRequestFullscreen'];
+          for (var fi = 0; fi < fsNames.length; fi++) {
+            (function (n) {
+              var noop = function () { return Promise.resolve(); };
+              try {
+                Object.defineProperty(Element.prototype, n, { configurable: true, writable: true, value: noop });
+              } catch (e) {
+                try { Element.prototype[n] = noop; } catch (e2) { /* ignore */ }
+              }
+            })(fsNames[fi]);
+          }
+        } catch (e) { /* ignore */ }
+      }
+
       var gate = document.getElementById('gate');
       var canvas = document.getElementById('unity-canvas');
       var loadingPanel = document.getElementById('loading-panel');
@@ -180,6 +200,13 @@
       function finishLoading(instance) {
         unityInstance = instance;
         window.__snowMoonUnity = instance;
+        if (embeddedInFrame) {
+          // 禁止游戏内“全屏切换”/自动全屏把画布切到全屏而跳出外层旋转容器
+          try {
+            instance.SetFullscreen = function () { return Promise.resolve(); };
+            if (instance.Module) instance.Module.requestFullscreen = function () {};
+          } catch (e) { /* ignore */ }
+        }
         gameReady = true;
         setProgress(1);
         statusText.textContent = '江湖已就绪';
